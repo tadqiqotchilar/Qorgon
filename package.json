@@ -1,0 +1,23 @@
+{
+  "name": "qorgon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5180",
+    "balance": "node --experimental-strip-types --no-warnings tools/balance.ts",
+    "play": "vite preview --port 5181 --strictPort --open"
+  },
+  "dependencies": {
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
+    "@fontsource/philosopher": "^5.3.1",
+    "pixi.js": "^8.24.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

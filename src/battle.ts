@@ -1,0 +1,77 @@
+// Jang ko'rinishi: hujum (yurish) va mudofaa (bosqin)
+import { Container, Graphics, Sprite } from 'pixi.js';
+import { B, U, UIDS, CITIES, GRID, type UId } from './data.ts'; import { S, ark, cap, give, save, T, emit } from './state.ts'; import { Sim, raidWave, type RW, type SU, type SP } from './sim.ts'; import { level } from './levels.ts';
+import { World, BView, bkey, Bar, setFr, ufr, bfr, ukey, needU, TX, depth } from './gfx.ts'; import { iso } from './util.ts'; import { sfx, music, amb, quiet } from './audio.ts'; import type { UI } from './ui.ts';
+interface UV { k: string; c: Container; s: Sprite; b: Bar | null; d: number }
+const ZH = 39.2;
+export interface Result { raid: boolean; ci: number; stars: number; pct: number; win: boolean; first: boolean; oltin: number; don: number; lal: number; lost: Partial<Record<UId, number>> }
+export class Battle {
+  sim!: Sim; act = false; raid = false; ci = 0; bv = new Map<number, BView>(); bb = new Map<number, Bar>(); uv = new Map<number, UV>(); pv = new Map<SP, Sprite>(); hand: Partial<Record<UId, number>> = {}; pick: UId | 'karnay' | 'yomgir' | null = null; left = 180; started = false; over = false; speed = 1; acc = 0; holdT = 0; hold: { x: number; y: number } | null = null; bad = new Set<number>(); zone = new Graphics(); wave: RW[] = []; sp = { karnay: 0, yomgir: 0 }; loot = { oltin: 0, don: 0 }; ui!: UI; sent: Partial<Record<UId, number>> = {}; endT = 0; onEnd!: (r: Result) => void; msgT = 0;
+  constructor(public w: World) { }
+  async start(ci: number, raid = false) {
+    this.act = true; this.raid = raid; this.ci = ci; this.over = false; this.started = raid; this.speed = 1; this.left = raid ? 150 : 180; this.endT = 0; this.sent = {}; this.wave = []; this.w.clear(); this.bv.clear(); this.bb.clear(); this.uv.clear(); this.pv.clear(); this.bad.clear();
+    const list = raid ? S.bs.filter(b => b.l > 0) : level(ci).bs; await this.w.setGround(raid ? 'vodiy' : CITIES[ci].g); this.sim = new Sim(list, 1 + Math.floor(Math.random() * 1e6)); this.zone = new Graphics(); this.w.low.addChild(this.zone);
+    const wall = new Set(list.filter(b => b.id === 'devor').map(b => b.x * 100 + b.y)); const mk = (b: { id: (typeof list)[0]['id']; l: number; x: number; y: number }) => { const v = new BView(b.id, b.x, b.y); v.set(bkey(b.id, b.l, (dx, dy) => wall.has((b.x + dx) * 100 + b.y + dy))); this.w.addB(v); return v; };
+    for (const b of this.sim.bs) this.bv.set(b.i, mk(b)); for (const b of list) if (['bezak', 'tosiq'].includes(B[b.id].cat)) mk(b);
+    this.sim.hunt = raid; if (raid) {
+      this.hand = {}; this.pick = null; const cs = S.bs.filter(b => b.id === 'otov' && b.l > 0); let i = 0; for (const u of UIDS) for (let k = 0; k < (S.army[u] ?? 0); k++) { const c = cs[i++ % Math.max(1, cs.length)] ?? { x: 18, y: 22 }, a = Math.random() * 6.28, r = 2.4 + Math.random() * 1.8; this.sim.spawn(u, S.ul[u] ?? 1, 1, c.x + 2 + Math.cos(a) * r, c.y + 2 + Math.sin(a) * r); }
+      this.wave = raidWave(ark(), list.some(b => b.id === 'devor')); sfx('horn'); sfx('hujum');
+    } else { const L = level(ci), k = S.won[CITIES[ci].id] ? .35 : 1; this.loot = { oltin: Math.round(L.loot.oltin * k), don: Math.round(L.loot.don * k) }; L.guard.forEach(g => this.sim.spawn(g.id, g.l, 1, g.x, g.y)); this.hand = { ...S.army }; this.pick = UIDS.find(u => (this.hand[u] ?? 0) > 0) ?? null; const a = ark(); this.sp = { karnay: a >= 2 ? 1 + (a >= 4 ? 1 : 0) : 0, yomgir: a >= 2 ? 1 + (a >= 5 ? 1 : 0) : 0 }; for (const b of this.sim.bs) for (let x = b.x - 2; x < b.x + b.n + 2; x++) for (let y = b.y - 2; y < b.y + b.n + 2; y++) this.bad.add((x + 9) * 100 + y + 9); this.drawZone(); }
+    await needU([...UIDS.filter(u => (this.hand[u] ?? 0) > 0).map(u => ukey(u, 'blue', S.ul[u])), ...this.sim.us.map(u => ukey(u.id, raid ? 'blue' : 'red', u.l)), ...this.wave.map(q => ukey(q.u, 'red', q.l))], true);
+    music('war'); this.w.look(20, raid ? 20 : 21, Math.max(.6, Math.min(1, innerWidth / 1700))); this.ui.battleHud(); if (this.wave.some(q => q.u === 'arava')) this.ui.toast("Dushman qo'chqor aravalar bilan keldi! Devorlarni asrang");
+  }
+  /** askar tushirib bo'lmaydigan hudud: yaxlit qizil soya va faqat tashqi chegara */
+  drawZone() { const g = this.zone, on = (x: number, y: number) => this.bad.has(x * 100 + y), P = (x: number, y: number) => iso(x - 9, y - 9); for (const c of this.bad) { const x = Math.floor(c / 100), y = c % 100, q = [P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)]; g.poly(q.flatMap(p => [p.x, p.y])); } g.fill({ color: 0xd8321f, alpha: .16 }); for (const c of this.bad) { const x = Math.floor(c / 100), y = c % 100, L = (a: { x: number; y: number }, b: { x: number; y: number }) => g.moveTo(a.x, a.y).lineTo(b.x, b.y); if (!on(x - 1, y)) L(P(x, y), P(x, y + 1)); if (!on(x + 1, y)) L(P(x + 1, y), P(x + 1, y + 1)); if (!on(x, y - 1)) L(P(x, y), P(x + 1, y)); if (!on(x, y + 1)) L(P(x, y + 1), P(x + 1, y + 1)); } g.stroke({ width: 3, color: 0xe8402c, alpha: .8 }); }
+  stop() { this.act = false; quiet(); music('city'); }
+  /** tovushni voqea joyiga qarab chap yoki o'ngdan, uzoq bo'lsa pastroq chaladi */
+  snd(k: string, x: number, y: number) { const p = iso(x, y), z = this.w.zoom, dx = (p.x - this.w.cx) * z / (innerWidth / 2), dy = (p.y - this.w.cy) * z / (innerHeight / 2); sfx(k, dx, Math.max(Math.abs(dx), Math.abs(dy)) - 1); }
+  canDrop(x: number, y: number) { return x > -6 && y > -6 && x < GRID + 6 && y < GRID + 6 && !this.bad.has((Math.floor(x) + 9) * 100 + Math.floor(y) + 9); }
+  drop(sx: number, sy: number) {
+    if (this.over || this.raid || !this.pick) return; const g = this.w.toGrid(sx, sy);
+    if (this.pick === 'karnay' || this.pick === 'yomgir') { if (this.sp[this.pick] < 1) return; this.sp[this.pick]--; this.started = true; if (this.pick === 'karnay') { this.sim.buff(g.x, g.y); sfx('horn'); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.28; this.w.part('glow', g.x + Math.cos(a) * 2, g.y + Math.sin(a) * 2, 8, { vx: Math.cos(a) * 90, vy: Math.sin(a) * 45, s0: .7, s1: .2, m: 1, add: true }); } } else { this.sim.rain(g.x, g.y, 90 + ark() * 45); sfx('volley'); } this.pick = UIDS.find(u => (this.hand[u] ?? 0) > 0) ?? null; this.ui.battleHud(); return; }
+    const u = this.pick; if ((this.hand[u] ?? 0) < 1) return; if (!this.canDrop(g.x, g.y)) { if (this.msgT <= 0) { this.msgT = 1.2; sfx('err'); this.ui.toast("Qizil hududdan tashqariga askar tushiring"); } return; }
+    this.hand[u]!--; this.sent[u] = (this.sent[u] ?? 0) + 1; if (!this.started) { this.started = true; sfx('horn'); sfx('hujum'); } this.sim.spawn(u, S.ul[u] ?? 1, 0, g.x + (Math.random() - .5) * .5, g.y + (Math.random() - .5) * .5); for (let i = 0; i < 4; i++) this.w.part('puff', g.x, g.y, 4, { s0: .15, s1: .6, a: .6 }); this.snd(u === 'otliq' ? 'ot' : 'zirh', g.x, g.y);
+    if (!this.hand[u]) this.pick = UIDS.find(k => (this.hand[k] ?? 0) > 0) ?? null; this.ui.battleHud();
+  }
+  tap(x: number, y: number) { if (!this.hold) this.drop(x, y); }
+  down(x: number, y: number) { this.holdT = .32; this.hold = null; this._d = { x, y }; return false; } _d: { x: number; y: number } | null = null;
+  drag(x: number, y: number) { if (this.hold) this.hold = { x, y }; } up() { this.hold = null; this._d = null; }
+  cancelHold() { if (!this.hold) this._d = null; }
+  tick(dt: number) {
+    if (this.msgT > 0) this.msgT -= dt; if (!this.raid && this._d) { this.holdT -= dt; if (this.holdT <= 0) { if (!this.hold) this.hold = { ...this._d }; if (this.pick !== 'karnay' && this.pick !== 'yomgir') this.drop(this.hold.x, this.hold.y); this.holdT = .09; } }
+    this.zone.visible = !this.over && !this.raid && !!this.pick && (!this.started || this.msgT > 0); if (this.started && !this.over) this.left -= dt * this.speed;
+    this.acc = Math.min(.25, this.acc + dt * this.speed); while (this.acc >= 1 / 30) { this.acc -= 1 / 30; if (this.started || !this.raid) this.sim.step(1 / 30); while (this.wave.length && this.wave[0].t <= this.sim.time) { const q = this.wave.shift()!; this.sim.spawn(q.u, q.l, 0, q.x, q.y); } }
+    this.events(); this.noise(); this.draw(dt); this.ui.battleTick(); if (this.over) return;
+    const s = this.sim, none = !s.alive(0) && !this.wave.length && !s.ps.some(p => p.team === 0); const fin = this.raid ? none || s.pct >= 100 || this.left <= 0 : s.pct >= 100 || this.left <= 0 || (this.started && none && !UIDS.some(u => (this.hand[u] ?? 0) > 0));
+    if (fin) { this.endT += dt; if (this.endT > 1.3) this.finish(); } else this.endT = 0;
+  }
+  finish() {
+    if (this.over) return; this.over = true; const s = this.sim, r: Result = { raid: this.raid, ci: this.ci, stars: s.stars, pct: s.pct, win: false, first: false, oltin: 0, don: 0, lal: 0, lost: {} };
+    if (this.raid) { r.win = !s.arkDown && s.pct < 50; const a = ark(); if (r.win) { r.oltin = r.don = 350 * a * a; r.lal = 3 + a; S.stat.r++; } else { r.oltin = -Math.floor(Math.min(S.oltin * .08, cap('oltin') * .05)); r.don = -Math.floor(Math.min(S.don * .08, cap('don') * .05)); } S.raidAt = T() + 600; S.oltin = Math.max(0, S.oltin + Math.min(0, r.oltin)); S.don = Math.max(0, S.don + Math.min(0, r.don)); }
+    else { r.win = r.stars > 0; const c = CITIES[this.ci], old = S.won[c.id] ?? 0; r.first = r.win && !old; r.oltin = Math.round(this.loot.oltin * r.pct / 100); r.don = Math.round(this.loot.don * r.pct / 100); r.lal = Math.max(0, r.stars - old) * 5; if (r.win) S.won[c.id] = Math.max(old, r.stars); if (r.first) { if (Object.keys(S.won).length === 1) S.tax = T(); if (Object.keys(S.won).length === 2) S.raidAt = T() + 45; } const al: Partial<Record<UId, number>> = {}; for (const u of s.us) if (!u.dead && u.team === 0) al[u.id] = (al[u.id] ?? 0) + 1; for (const u of UIDS) { const n = (this.sent[u] ?? 0) - (al[u] ?? 0); if (n > 0) r.lost[u] = n; S.army[u] = Math.max(0, (S.army[u] ?? 0) - n); } }
+    if (r.oltin > 0) give('oltin', r.oltin); if (r.don > 0) give('don', r.don); if (r.lal) give('lal', r.lal); save(); emit('army'); quiet(); music(null); sfx(r.win ? 'win' : 'lose'); this.onEnd(r);
+  }
+  /** jang shovqini va tuyoq tovushi: nechta askar urishayotgani va chopayotganiga qarab */
+  noise() { if (this.over) return; let f = 0, h = 0; for (const u of this.sim.us) { if (u.dead) continue; if (u.st === 'attack') f++; else if (u.st === 'walk' && u.id === 'otliq') h++; } const q = (v: number) => Math.round(v * 10) / 10; amb('l_jang', q(Math.min(1, f / 24) * .9)); amb('l_otlar', q(Math.min(1, h / 5) * .8)); }
+  events() {
+    for (const e of this.sim.ev) {
+      if (e.e === 'shot') this.snd(e.k!, e.x, e.y); else if (e.e === 'hit') { this.snd(e.k === 'oq' ? 'oqteg' : e.k!, e.x, e.y); if (Math.random() < .6) this.w.part(e.k === 'bino' ? 'puff' : 'glow', e.x, e.y, 18, { s0: .12, s1: .45, m: .35, a: .8, add: e.k !== 'bino' }); }
+      else if (e.e === 'boom') { this.snd(e.k === 'yomgir' ? 'oqteg' : 'boom', e.x, e.y); const n = e.k === 'yomgir' ? 3 : 12; for (let i = 0; i < n; i++) this.w.part(i % 3 ? 'puff' : 'glow', e.x, e.y, 6, { sp: 80, s0: .3, s1: 1.2, m: .6, add: i % 3 === 0 }); if (e.k === 'tosh') this.w.shake = Math.max(this.w.shake, .35); }
+      else if (e.e === 'heal') { this.snd('heal', e.x, e.y); for (let i = 0; i < 6; i++) this.w.part('heal', e.x + (Math.random() - .5), e.y + (Math.random() - .5), 10, { vx: 0, vy: -40, s0: .25, s1: .05, m: .8, add: true }); }
+      else if (e.e === 'udie') { this.snd('udie', e.x, e.y); for (let i = 0; i < 5; i++) this.w.part('puff', e.x, e.y, 12, { s0: .2, s1: .8, a: .7 }); }
+      else if (e.e === 'bdie') { const b = e.b!, v = this.bv.get(b.i)!; this.snd(b.id === 'devor' ? 'boom' : 'crash', e.x, e.y); this.bb.get(b.i)?.c.destroy({ children: true }); this.bb.delete(b.i); if (b.id === 'devor') { v.c.visible = false; for (let i = 0; i < 6; i++) this.w.part('puff', e.x, e.y, 14, { sp: 50, s0: .3, s1: 1 }); } else { v.s.tint = 0xffffff; v.set(`rubble_${b.n}`); v.c.zIndex = depth(b.x, b.y, 0) - 50; this.w.shake = b.id === 'ark' ? 1.2 : .55; for (let i = 0; i < 12 * b.n; i++) this.w.part(i % 3 ? 'puff' : 'smoke', b.x + Math.random() * b.n, b.y + Math.random() * b.n, Math.random() * 30 * b.n, { sp: 100, s0: .6, s1: 2, m: 1.1 }); this.ui.battleHud(); } }
+    } this.sim.ev.length = 0;
+  }
+  draw(dt: number) {
+    const s = this.sim; for (const b of s.bs) { if (b.hp <= 0) continue; const v = this.bv.get(b.i)!; if (b.id === 'top') v.aim(b.ang); const h = s.time - b.hit < .1; v.s.tint = h ? 0xffe2d0 : 0xffffff; if (b.hp < b.max && s.time - b.hit < 3) { let q = this.bb.get(b.i); if (!q) { q = new Bar(b.n > 1 ? 24 + b.n * 9 : 24, this.raid ? 0x57d24a : 0xe8a02c); this.w.fx.addChild(q.c); this.bb.set(b.i, q); q.c.position.set(v.c.x, v.c.y - (b.n > 1 ? bfr(v.key).ay * bfr(v.key).h / 2 + 6 : 56)); } q.c.visible = true; q.set(b.hp / b.max); } else { const q = this.bb.get(b.i); if (q) q.c.visible = false; } if (b.id !== 'devor' && b.hp < b.max * .5 && Math.random() < dt * 5) { this.w.part('smoke', b.x + b.n * Math.random(), b.y + b.n * Math.random(), 30, { vx: 8, vy: -34, s0: .2, s1: 1, a: .5, m: 1.4 }); this.w.part('glow', b.x + b.n * Math.random(), b.y + b.n * Math.random(), 16, { sp: 10, s0: .5, s1: .1, m: .5, add: true, tint: 0xff8a30 }); } }
+    for (const u of s.us) this.unit(u, dt);
+    for (const p of s.ps) { let q = this.pv.get(p); if (!q) { q = new Sprite(TX[p.kind === 'oq' || p.kind === 'yomgir' ? 'arrow' : p.kind === 'tosh' ? 'rock' : 'ball']); q.anchor.set(.5); q.scale.set(p.kind === 'oq' ? .75 : .8); this.w.fx.addChild(q); this.pv.set(p, q); } q.visible = p.t >= 0; const f = (k: number) => { const g = iso(p.x0 + (p.x1 - p.x0) * k, p.y0 + (p.y1 - p.y0) * k), L = Math.hypot(p.x1 - p.x0, p.y1 - p.y0), z = p.z0 * (1 - k) + .35 * k + (p.kind === 'yomgir' ? 0 : p.kind === 'tosh' ? L * .5 : L * .09) * 4 * k * (1 - k); return { x: g.x, y: g.y - z * ZH }; }; const k = Math.max(0, p.t / p.d), a = f(k), b = f(k + .02); q.position.set(a.x, a.y); q.rotation = p.kind === 'tosh' ? p.t * 7 : Math.atan2(b.y - a.y, b.x - a.x); }
+    for (const [p, q] of this.pv) if (p.t >= p.d) { q.destroy(); this.pv.delete(p); }
+  }
+  unit(u: SU, dt: number) {
+    let v = this.uv.get(u.i); if (u.dead) { if (v) { v.d += dt; v.s.alpha = Math.max(0, 1 - v.d * 2.2); v.s.scale.y = .5 * Math.max(.25, 1 - v.d * 1.6); if (v.b) v.b.c.visible = false; if (v.d > .5) { v.c.destroy({ children: true }); this.uv.delete(u.i); u.i = -1; } } return; }
+    if (u.i < 0) return; if (!v) { const c = new Container(), h = new Sprite(TX.shadow), q = new Sprite(); h.anchor.set(.5); { const z = u.id === 'arava' ? 1.8 : U[u.id].sp > 3 ? 1.35 : .82; h.scale.set(z, z * .72); h.rotation = -.42; h.position.set(8, -4); } q.scale.set(.5); c.addChild(h, q); this.w.obj.addChild(c); v = { k: ukey(u.id, (u.team === 0) !== this.raid ? 'blue' : 'red', u.l), c, s: q, b: null, d: 0 }; this.uv.set(u.i, v); }
+    const p = iso(u.x, u.y); v.c.position.set(p.x, p.y); v.c.zIndex = depth(u.x, u.y); const team = (u.team === 0) !== this.raid ? 'blue' : 'red', rate = u.id === 'otliq' ? 13 : 5 + u.speed * 2.2, col = u.st === 'walk' ? 1 + Math.floor(u.t * rate) % 8 : u.st === 'attack' ? 9 + Math.min(5, Math.floor(u.t / (U[u.id].cd * .8) * 6)) : 0;
+    setFr(v.s, ufr(v.k, u.dir, col)); v.s.tint = this.sim.time - u.hit < .08 ? 0xff9a80 : u.buff > 0 ? 0xffe9a0 : 0xffffff; if (u.hp < u.max) { if (!v.b) { v.b = new Bar(U[u.id].sp > 3 ? 34 : 22, team === 'blue' ? 0x57d24a : 0xe2452f); v.b.c.scale.set(.8); v.b.c.y = u.id === 'otliq' || u.id === 'arava' ? -86 : u.id === 'pahlavon' ? -72 : -64; v.c.addChild(v.b.c); } v.b.set(u.hp / u.max); }
+  }
+}
