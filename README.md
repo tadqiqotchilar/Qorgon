@@ -44,3 +44,7 @@ O'yin http://localhost:5181 manzilida ochiladi va brauzer xotirasida saqlanadi.
 ## Musiqa va ovozlar
 
 Musiqani simfonik orkestr ijro etgan: Borodin, Grig, Chaykovskiy va Rimskiy-Korsakov asarlari, Musopen to'plamidan (public domain). Karnay 2019-yilda Toshkentda yozib olingan. Ovoz effektlari CC0 litsenziyasidagi haqiqiy yozuvlar. To'liq ro'yxat: [MANBALAR.txt](public/assets/ovoz/MANBALAR.txt).
+
+## Litsenziya
+
+Kod [MIT](LICENSE), rasmlar [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uz) litsenziyasida: foydalanish, o'zgartirish va tarqatish mumkin, faqat muallif ko'rsatilsin. Musiqa public domain, ovoz effektlari CC0. Kutubxona va shriftlar o'z litsenziyasida qoladi, batafsil: [LITSENZIYALAR.md](public/assets/litsenziya/LITSENZIYALAR.md).
