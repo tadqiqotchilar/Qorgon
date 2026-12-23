@@ -47,4 +47,4 @@ Musiqani simfonik orkestr ijro etgan: Borodin, Grig, Chaykovskiy va Rimskiy-Kors
 
 ## Litsenziya
 
-Kod [MIT](LICENSE), rasmlar [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.uz) litsenziyasida: foydalanish, o'zgartirish va tarqatish mumkin, faqat muallif ko'rsatilsin. Musiqa public domain, ovoz effektlari CC0. Kutubxona va shriftlar o'z litsenziyasida qoladi, batafsil: [LITSENZIYALAR.md](public/assets/litsenziya/LITSENZIYALAR.md).
+Kod [PolyForm Noncommercial 1.0.0](LICENSE), rasmlar [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.uz) litsenziyasida. Shaxsiy, o'quv va boshqa notijorat maqsadlarda foydalanish, o'zgartirish va tarqatish mumkin, muallif ko'rsatilsin. **Tijoriy foydalanish uchun muallifning alohida ruxsati kerak.** Musiqa public domain, ovoz effektlari CC0. Kutubxona va shriftlar o'z litsenziyasida qoladi, batafsil: [LITSENZIYALAR.md](public/assets/litsenziya/LITSENZIYALAR.md).
