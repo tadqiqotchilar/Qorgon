@@ -1,7 +1,7 @@
 // Shahar holati, iqtisod, saqlash
 import { B, U, UIDS, PROD, PRODCAP, STORE, STORE0, CAMP, CITIES, QUESTS, GRID, uCost, uTime, type BId, type UId, type Res } from './data.ts';
 export interface PB { i: number; id: BId; l: number; x: number; y: number; up?: number; ups?: number; t?: number; q?: UId[]; qt?: number }
-export interface Save { v: 1; oltin: number; don: number; lal: number; bs: PB[]; uid: number; army: Partial<Record<UId, number>>; ul: Partial<Record<UId, number>>; res?: { u: UId; end: number; s: number }; won: Record<string, number>; tax: number; quest: number; stat: { c: number; t: number; r: number; u: number }; raidAt: number; name: string; intro: boolean; mus: boolean; sfx: boolean; end: boolean }
+export interface Save { v: 1; rev: number; oltin: number; don: number; lal: number; bs: PB[]; uid: number; army: Partial<Record<UId, number>>; ul: Partial<Record<UId, number>>; res?: { u: UId; end: number; s: number }; won: Record<string, number>; tax: number; quest: number; stat: { c: number; t: number; r: number; u: number }; raidAt: number; name: string; intro: boolean; mus: boolean; sfx: boolean; end: boolean }
 const KEY = 'qorgon_v1', now = () => Date.now() / 1000;
 export const T = now;
 function fresh(): Save {
@@ -9,12 +9,35 @@ function fresh(): Save {
   add('ark', 17, 17); add('dala', 23, 18); add('usta', 18, 24); add('meva', 15, 20); add('meva', 15, 22);
   const R: [BId, number, number][] = [['tosh', 8, 9], ['tosh', 30, 7], ['tosh', 6, 27], ['tosh', 33, 29], ['tosh', 26, 34], ['buta', 11, 14], ['buta', 28, 12], ['buta', 12, 30], ['buta', 34, 20], ['buta', 20, 5], ['buta', 5, 18], ['archa', 4, 5], ['archa', 35, 4], ['terak', 36, 12], ['terak', 36, 14], ['terak', 36, 16], ['chinor', 3, 34], ['buta', 22, 33], ['tosh', 14, 36], ['terak', 9, 36]];
   R.forEach(r => add(...r));
-  return { v: 1, oltin: 900, don: 900, lal: 40, bs, uid, army: {}, ul: {}, won: {}, tax: now(), quest: 0, stat: { c: 0, t: 0, r: 0, u: 0 }, raidAt: 0, name: 'Botir', intro: false, mus: true, sfx: true, end: false };
+  return { v: 1, rev: 0, oltin: 900, don: 900, lal: 40, bs, uid, army: {}, ul: {}, won: {}, tax: now(), quest: 0, stat: { c: 0, t: 0, r: 0, u: 0 }, raidAt: 0, name: 'Botir', intro: false, mus: true, sfx: true, end: false };
 }
 export let S: Save = fresh();
-export function load() { try { const r = localStorage.getItem(KEY); if (r) { const s = JSON.parse(r); if (s && s.v === 1 && Array.isArray(s.bs)) S = { ...fresh(), ...s }; } } catch { /* saqlangan holat o'qilmadi: yangidan */ } }
-export function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* xotira yopiq */ } }
-export function resetGame() { S = fresh(); save(); }
+// ---- saqlash: localStorage (darhol) va IndexedDB (zaxira). rev har yozuvda oshadi, yuklashda kattasi olinadi
+let raw: string | null = null, last = '', stale = false, bad = false;
+const parse = (r: unknown): Save | null => { try { const s = typeof r === 'string' ? JSON.parse(r) : null; return s && s.v === 1 && Array.isArray(s.bs) ? s : null; } catch { return null; } };
+let db: Promise<IDBDatabase> | null = null;
+const openDb = () => db ??= new Promise<IDBDatabase>((ok, no) => { const q = indexedDB.open('qorgon', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onsuccess = () => { const d = q.result; d.onclose = () => { db = null; }; d.onversionchange = () => { d.close(); db = null; }; ok(d); }; q.onerror = () => no(q.error); });
+/** javob bermay qolgan IndexedDB o'yinni to'xtatib qo'ymasin */
+const within = <X,>(p: Promise<X>, ms: number) => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(Error('IndexedDB javob bermadi')), ms))]);
+async function dbGet() { const d = await openDb(); return new Promise<unknown>((ok, no) => { const q = d.transaction('s').objectStore('s').get(KEY); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); }
+/** false: bazada boshqa varaq yozgan yangiroq holat turibdi, unga tegilmadi */
+async function dbPut(j: string, rev: number) { const d = await openDb(); return new Promise<boolean>((ok, no) => { const t = d.transaction('s', 'readwrite', { durability: 'strict' }), o = t.objectStore('s'), q = o.get(KEY); let mine = true; q.onsuccess = () => { const c = parse(q.result); if (c && (c.rev ?? 0) >= rev && q.result !== j) mine = false; else o.put(j, KEY); }; t.oncomplete = () => ok(mine); t.onerror = t.onabort = () => no(t.error); }); }
+export async function load() {
+  try { raw = localStorage.getItem(KEY); } catch { /* yopiq: zaxiradan o'qiladi */ } const a = parse(raw); let b: Save | null = null; try { b = parse(await within(dbGet(), 2000)); } catch { db = null; }
+  const s = a && b ? ((b.rev ?? 0) > (a.rev ?? 0) ? b : a) : a ?? b; if (s) S = { ...fresh(), ...s };
+}
+function setStale() { if (!stale) { stale = true; emit('stale'); } }
+export function save() {
+  if (stale) return; try { const r = localStorage.getItem(KEY); if (r !== null && r !== raw) { setStale(); return; } } catch { /* yopiq */ }
+  if (JSON.stringify(S) === last) return; S.rev++; last = JSON.stringify(S); let ok = false; try { localStorage.setItem(KEY, last); raw = last; ok = true; } catch { /* yopiq yoki to'la: zaxiraga yoziladi */ }
+  want = { j: last, rev: S.rev, ok }; run ??= pump();
+}
+let want: { j: string; rev: number; ok: boolean } | null = null, run: Promise<void> | null = null;
+async function pump() {
+  while (want) { const w = want; want = null; let ok = w.ok; for (let i = 0; i < 2; i++) try { if (!await within(dbPut(w.j, w.rev), 4000)) { setStale(); break; } ok = true; break; } catch { db = null; /* telefon fonda ulanishni uzgan bo'lishi mumkin: qayta ochiladi */ }
+    if (stale) break; if (!ok) last = ''; if (bad !== !ok) { bad = !ok; if (bad) emit('nosave'); } } run = null;
+}
+export async function resetGame() { const rev = S.rev; S = fresh(); S.rev = rev; save(); await run; }
 type L = (what: string, a?: any) => void; const ls: L[] = [];
 export const on = (f: L) => { ls.push(f); }; export const emit = (w: string, a?: any) => ls.forEach(f => f(w, a));
 export const lvl = (id: BId) => S.bs.reduce((m, b) => b.id === id ? Math.max(m, b.l) : m, 0);
