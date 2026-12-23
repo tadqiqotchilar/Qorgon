@@ -2,6 +2,8 @@
 
 **Dehqonlar yurti ozodlik yo'lida.** Movarounnahr shaharlari haqidagi, brauzerda ishlaydigan strategiya o'yini.
 
+### [▶ O'yinni brauzerda o'ynash](https://tadqiqotchilar.github.io/Qorgon/)
+
 ![Shahar](docs/shahar.jpg)
 
 Shahringizni quring, Arkni ko'taring, dehqonlardan askar tayyorlang va o'n to'rt shaharni birma-bir ozod qiling. Vaqti-vaqti bilan dushman ham sizning devorlaringizga bosqin qiladi.
@@ -31,6 +33,7 @@ O'yin http://localhost:5181 manzilida ochiladi va brauzer xotirasida saqlanadi.
 | `npm run dev` | 5180-portda ishlab chiqish serveri |
 | `npm run build` | turlarni tekshirish va `dist/` ga yig'ish |
 | `npm run balance` | o'yin muvozanatini hisoblash |
+| `bash tools/pages.sh` | yig'ib, GitHub Pages'ga joylash |
 
 - `src/`: o'yin kodi (TypeScript, PixiJS). Narx, vaqt va kuch ko'rsatkichlari `src/data.ts` da.
 - `public/assets/`: tayyor rasm va ovozlar.
