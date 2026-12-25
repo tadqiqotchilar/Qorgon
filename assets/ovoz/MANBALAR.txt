@@ -1,0 +1,36 @@
+QO'RG'ON: MUSIQA VA OVOZ MANBALARI
+Barchasi haqiqiy yozuvlar. Musiqa "public domain", ovozlar CC0 (ruxsat so'ramasdan foydalansa bo'ladi, muallifni ko'rsatish shart emas).
+
+MUSIQA - Musopen to'plami, simfonik orkestr ijrosi, Public Domain
+https://archive.org/details/MusopenCollectionAsFlac
+  m_shahar1  A. Borodin - "O'rta Osiyo cho'llarida" (In the Steppes of Central Asia)
+  m_shahar2  E. Grig - "Per Gyunt": Anitra raqsi
+  m_jang     P. Chaykovskiy - 6-simfoniya, III qism (marsh), 5:45 dan oxirigacha
+  win        N. Rimskiy-Korsakov - "Rus Pasxasi" uvertyurasi, finali (+ karnay)
+  lose       E. Grig - "Per Gyunt": Oze o'limi, boshlanishi
+
+OVOZLAR - freesound.org/s/<raqam>, CC0
+  horn, win  494998 artemditkovsky - Karnay (Toshkent, 2019-yil sentabr)
+  qilich     588278 marchelonia; 568790 Fenodyrie
+  oq         542559 matthewHoldenSound; 427979 Kinoton
+  oqteg      534956 JoeDinesSound; 249160 MHockett; 521552 omerbhatti34
+  volley     427979 Kinoton
+  toplama    187767 qubodup; 252281 VishwaJay
+  boom       675741 craigsmith
+  crash      675900, 487142, 845932 craigsmith
+  udie       610998 unfa
+  hujum      480809 craigsmith
+  l_jang     675091 craigsmith
+  l_otlar    479736 craigsmith
+  ot         656661 dontwanttobehere
+  coin       733333 haulaway
+  don        464006 juanforeromusic
+  build, up  383270 deleted_user_7146007; 675102 craigsmith (xalq olqishi)
+  l_usta     383270; 566040 Pagey1969 (arra); 812116 achats57 (tosh yo'nish)
+  l_shahar   734740 Sacha.Julien (qishloq tongi, chumchuqlar)
+  bino       179360 lolamadeus
+
+OVOZLAR - opengameart.org, CC0
+  tap, err, bino, tosh, build   "100 CC0 metal and wood SFX"
+  zirh                          "80 CC0 RPG SFX"
+  heal                          "100 CC0 SFX"
