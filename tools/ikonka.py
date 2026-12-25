@@ -1,4 +1,4 @@
-"""Android ikonkasi: ko'k fon va o'yindagi sipoh. Ishga tushirish: python tools/ikonka.py"""
+"""Android va iPhone (bosh ekran) ikonkasi: ko'k fon va o'yindagi sipoh. Ishga tushirish: python tools/ikonka.py"""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 R = Path(__file__).resolve().parent.parent; OUT = R / 'android/app/src/main/res/drawable-nodpi'; N = 432  # 108dp, xxxhdpi
@@ -14,3 +14,7 @@ old = Image.new('RGBA', (N, N)); x, y = (N - s.width) // 2, 88; soya = Image.new
 
 # ko'rib chiqish uchun
 im = Image.alpha_composite(fon, old).crop((72, 72, 360, 360)); m = Image.new('L', (288, 288)); ImageDraw.Draw(m).ellipse((0, 0, 287, 287), fill=255); w = Image.new('RGB', (600, 300), 'white'); w.paste(im.convert('RGB'), (6, 6), m); w.paste(im.convert('RGB').resize((72, 72), Image.LANCZOS), (340, 110), m.resize((72, 72))); w.save(R / 'tools/out/ikonka.png')
+
+# bosh ekran ikonkasi: iOS burchaklarni o'zi yumaloqlaydi, shu sabab to'liq kvadrat va shaffofsiz
+kv = Image.alpha_composite(fon, old).crop((60, 60, 372, 372)).convert('RGB')
+for n in (180, 192, 512): kv.resize((n, n), Image.LANCZOS).save(R / f'public/assets/ilova_{n}.png', optimize=True)

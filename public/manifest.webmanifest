@@ -1,0 +1,16 @@
+{
+  "name": "Qo‘rg‘on",
+  "short_name": "Qo‘rg‘on",
+  "description": "Dehqonlar yurti ozodlik yo‘lida. Movarounnahr shaharlari haqidagi strategiya o‘yini.",
+  "lang": "uz",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#12305e",
+  "theme_color": "#12305e",
+  "icons": [
+    { "src": "./assets/ilova_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./assets/ilova_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

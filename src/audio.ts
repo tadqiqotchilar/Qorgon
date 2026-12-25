@@ -14,8 +14,10 @@ let c: AudioContext | null = null, mg: GainNode, dg: GainNode, sg: GainNode, mod
 const buf = new Map<string, AudioBuffer>(), last: Record<string, number> = {}, prev: Record<string, number> = {}, lp = new Map<Loop, { g: GainNode; v: number }>();
 interface Track { el: HTMLAudioElement; g: GainNode; off: number } const tr = new Map<string, Track>(); let cur: Track | null = null; const song = { city: 0, war: 0 };
 
+/** Bosish paytida chaqiriladi. iOS ovozni faqat bosish ichida yoqadi, qo'ng'iroqdan keyin esa 'interrupted' holatida qoldiradi */
+const resume = () => { void c!.resume().catch(() => { /* keyingi bosishda yoqiladi */ }); };
 export function wake() {
-  if (c) { if (c.state === 'suspended' && !document.hidden) { void c.resume(); play(); } return; } try { c = new AudioContext(); } catch { return; }
+  if (c) { if (document.hidden) return; if (c.state !== 'running') resume(); if (S.mus && cur?.el.paused) play(); return; } try { c = new AudioContext(); } catch { return; }
   const m = c.createDynamicsCompressor(); m.threshold.value = -14; m.ratio.value = 5; m.connect(c.destination); mg = c.createGain(); dg = c.createGain(); sg = c.createGain(); mg.connect(dg).connect(m); sg.connect(m); vol(); void loadSfx(); start();
 }
 async function loadSfx() { // tez-tez kerak bo'ladiganlari birinchi
@@ -23,7 +25,7 @@ async function loadSfx() { // tez-tez kerak bo'ladiganlari birinchi
   await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { for (let k = q.shift(); k; k = q.shift()) try { const r = await fetch(A + k + '.mp3'); if (r.ok) buf.set(k, await c!.decodeAudioData(await r.arrayBuffer())); } catch { /* bitta tovush yuklanmasa, o'yin davom etadi */ } }));
 }
 export function vol() { if (!c) return; mg.gain.value = S.mus ? .55 : 0; sg.gain.value = S.sfx ? .8 : 0; play(); }
-export function hush(h: boolean) { if (!c) return; if (h) { for (const t of tr.values()) t.el.pause(); void c.suspend(); } else { void c.resume(); play(); } }
+export function hush(h: boolean) { if (!c) return; if (h) { for (const t of tr.values()) t.el.pause(); void c.suspend(); } else { resume(); play(); } }
 
 // ---- musiqa: uzun kuylar oqim bilan chalinadi, sahna almashganda biri so'nib, biri kiradi
 function play() { if (!cur) return; if (S.mus && !document.hidden) void cur.el.play().catch(() => { /* keyingi bosishda chalinadi */ }); else cur.el.pause(); }

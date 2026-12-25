@@ -1,8 +1,14 @@
 import 'pixi.js/unsafe-eval'; // qat'iy CSP ostida ham ishlashi uchun
 import '@fontsource/philosopher/700.css'; import '@fontsource/alegreya-sans/500.css'; import '@fontsource/alegreya-sans/800.css'; import '@fontsource/lilita-one/400.css'; import './style.css';
-import { Sprite } from 'pixi.js'; import { app, loadAll, mkTex, World, TX } from './gfx.ts'; import { S, load, save, on, T } from './state.ts'; import { City } from './city.ts'; import { Battle, type Result } from './battle.ts'; import { UI } from './ui.ts'; import { CITIES } from './data.ts'; import { $, ILOVA } from './util.ts'; import { wake, hush, sfx, audioInfo, tap } from './audio.ts';
+import { Sprite } from 'pixi.js'; import { app, loadAll, mkTex, World, TX } from './gfx.ts'; import { S, load, save, on, T } from './state.ts'; import { City } from './city.ts'; import { Battle, type Result } from './battle.ts'; import { UI } from './ui.ts'; import { CITIES } from './data.ts'; import { $, ILOVA, EKRAN, IOS } from './util.ts'; import { wake, hush, sfx, audioInfo, tap } from './audio.ts';
+/** bosh ekrandagi nusxa barcha fayllarni telefonga yuklab oladi (tools/sw.js) va keyin internetsiz ochiladi */
+function oflayn(ui: UI) {
+  const sw = navigator.serviceWorker; if (!sw) return; const yangi = !sw.controller;
+  sw.register('./sw.js').then(() => sw.ready).then(() => { if (yangi) ui.toast("O'yin telefonga yuklandi, endi internetsiz ham ochiladi"); }).catch(e => console.warn('sw', e));
+}
 void (async () => {
-  await load(); await app.init({ resizeTo: window, background: '#5f8230', antialias: false, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1), preference: 'webgl' }); $('#game').append(app.canvas);
+  await load(); await app.init({ resizeTo: $('#game'), background: '#5f8230', antialias: false, autoDensity: true, resolution: Math.min(2, window.devicePixelRatio || 1), preference: 'webgl' }); $('#game').append(app.canvas);
+  new ResizeObserver(() => app.queueResize()).observe($('#game')); // iPhone burilganda 'resize' hodisasi yangi o'lchamdan oldin kelishi mumkin
   await Promise.all([loadAll(p => { $('#lb').style.width = p * 100 + '%'; }), document.fonts.load('800 20px "Alegreya Sans"'), document.fonts.load('700 20px Philosopher'), document.fonts.load('400 20px "Lilita One"')]); mkTex();
   const w = new World(), city = new City(w), battle = new Battle(w), ui = new UI(); city.ui = battle.ui = ui; ui.city = city; ui.battle = battle; let scene: 'city' | 'battle' | null = null;
   const toCity = async () => { scene = null; await city.show(); scene = 'city'; ui.cityHud(); }; ui.toCity = () => { void toCity(); };
@@ -23,6 +29,9 @@ void (async () => {
   let ta = 0; app.ticker.add(t => { const dt = Math.min(.05, t.deltaMS / 1000); if (scene === 'city') city.tick(dt); else if (scene === 'battle') battle.tick(dt); for (const c of cl) { c.x += dt * 22; if (c.x > 2700) c.x = -2700; } w.tick(dt); if ((ta += dt) > .25) { ta = 0; ui.tick(); } });
   // saqlash grafika sikliga bog'liq emas: har o'zgarishdan keyin, har 5 soniyada va sahifa yashiringanda
   let sq = 0, old = false; on(k => { if (k === 'stale') { old = true; app.ticker.stop(); hush(true); ui.stale(); } else if (k === 'nosave') ui.nosave(); else if (!sq) sq = window.setTimeout(() => { sq = 0; save(); }, 300); });
+  // iOS: ovoz faqat touchend/click ichida yoqiladi, sahifa ikki barmoq bilan kattalashmasin, tugmalar bosilganda :active ishlasin
+  for (const k of ['touchend', 'click']) window.addEventListener(k, () => { if (!old) wake(); }, { capture: true, passive: true });
+  document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchstart', () => { /* :active uchun */ }, { passive: true });
   setInterval(() => { if (!document.hidden) save(); }, 5000); document.addEventListener('visibilitychange', () => { save(); hush(document.hidden || old); }); window.addEventListener('pagehide', save); window.addEventListener('storage', () => save()); if (!document.hidden) save(); if (S.intro) void navigator.storage?.persist?.().catch(() => { /* ixtiyoriy */ });
-  await toCity(); $('#load').style.opacity = '0'; setTimeout(() => $('#load').remove(), 500); if (import.meta.env.DEV) Object.assign(window, { G: { S, w, city, battle, ui, app, T, audioInfo, tap } }); if (!S.intro) { await ui.story(); S.intro = true; save(); }
-})().catch(e => { console.error(e); const p = document.querySelector('#load p'); if (p) p.textContent = ILOVA ? "O‘yin yuklanmadi. Ilovani yopib, qayta oching." : "O‘yin yuklanmadi. Sahifani yangilang (brauzerda WebGL yoqilgan bo‘lishi kerak)."; });
+  await toCity(); $('#load').style.opacity = '0'; setTimeout(() => $('#load').remove(), 500); if (import.meta.env.DEV) Object.assign(window, { G: { S, w, city, battle, ui, app, T, audioInfo, tap } }); if (EKRAN && !ILOVA && import.meta.env.PROD) oflayn(ui); if (!S.intro) { if (IOS && !EKRAN) await ui.ornat(); await ui.story(); S.intro = true; save(); }
+})().catch(e => { console.error(e); const p = document.querySelector('#load p'); if (p) p.textContent = ILOVA || EKRAN ? "O‘yin yuklanmadi. Ilovani yopib, qayta oching." : "O‘yin yuklanmadi. Sahifani yangilang (brauzerda WebGL yoqilgan bo‘lishi kerak)."; });
