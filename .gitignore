@@ -4,3 +4,10 @@ tools/out
 __pycache__
 .playwright-mcp
 .claude/settings.local.json
+apk
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+*.jks
+kalit.properties

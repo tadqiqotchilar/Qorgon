@@ -5,3 +5,5 @@ export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b
 export const $ = (q: string) => document.querySelector(q) as HTMLElement;
 export const iso = (x: number, y: number) => ({ x: (x - y) * 32, y: (x + y) * 16 });
 export const uniso = (sx: number, sy: number) => ({ x: (sx / 32 + sy / 16) / 2, y: (sy / 16 - sx / 32) / 2 });
+/** Android ilovasi ichida (android/, OyinActivity.java dagi HOST) */
+export const ILOVA = location.hostname === 'appassets.androidplatform.net';

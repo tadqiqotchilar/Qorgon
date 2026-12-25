@@ -4,6 +4,8 @@
 
 ### [▶ O'yinni brauzerda o'ynash](https://tadqiqotchilar.github.io/Qorgon/)
 
+### [📱 Android uchun APK yuklab olish](https://github.com/tadqiqotchilar/Qorgon/releases/latest)
+
 ![Shahar](docs/shahar.jpg)
 
 Shahringizni quring, Arkni ko'taring, dehqonlardan askar tayyorlang va o'n to'rt shaharni birma-bir ozod qiling. Vaqti-vaqti bilan dushman ham sizning devorlaringizga bosqin qiladi.
@@ -26,6 +28,16 @@ npm run play
 
 O'yin http://localhost:5181 manzilida ochiladi va brauzer xotirasida saqlanadi.
 
+## Telefonda (Android)
+
+```bash
+bash tools/apk.sh
+```
+
+Buyruq `apk/Qorgon-<versiya>.apk` faylini yig'adi. Kerak bo'ladi: Android Studio va SDK 36. O'yin Android 8.0 va undan yangi telefonlarda, internetsiz ishlaydi. Yangi versiya chiqarishdan oldin `package.json` dagi `version` ni oshiring.
+
+APK ni imzolovchi kalit birinchi yig'ishda `~/.android/qorgon/` papkasida yaratiladi. U yo'qolsa, telefonlardagi o'yinni yangilab bo'lmaydi, shuning uchun nusxasini saqlab qo'ying.
+
 ## Ishlab chiqish
 
 | Buyruq | Vazifasi |
@@ -39,6 +51,7 @@ O'yin http://localhost:5181 manzilida ochiladi va brauzer xotirasida saqlanadi.
 - `public/assets/`: tayyor rasm va ovozlar.
 - `tools/blender/`: bino, askar va belgilar modellari. Ular Blender 5.2 da skript bilan yasaladi.
 - `tools/ovoz.py`: ovozlarni asl yozuvlardan tayyorlaydi (Python, NumPy, ffmpeg).
+- `android/`: telefon uchun qobiq (bitta Activity va WebView), sinovi `tools/t_apk.mjs`, ikonkasi `tools/ikonka.py`.
 - `tools/t_*.js`: Playwright sinovlari. Ulardagi yo'llar muallif kompyuteriga moslangan.
 
 ## Musiqa va ovozlar

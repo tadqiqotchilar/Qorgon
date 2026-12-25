@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">Qo‘rg‘on</string>
+    <string name="chiqish">Chiqish uchun yana bir marta bosing</string>
+    <string name="eski_sarlavha">Android System WebView eskirgan</string>
+    <string name="eski_matn">O‘yin ishlashi uchun Play Market’dan “Android System WebView” ilovasini yangilang.</string>
+    <string name="yangilash">Yangilash</string>
+    <string name="yopish">Yopish</string>
+    <color name="fon">#12305E</color>
+    <style name="Oyin" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fon</item>
+        <item name="android:colorBackground">@color/fon</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
